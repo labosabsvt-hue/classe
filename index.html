@@ -12,13 +12,19 @@ button.on{background:#2563eb;color:#fff;border-color:#2563eb}
 .blk{display:grid;gap:3px}
 .seat{min-width:78px;height:62px;border:2px solid #222;border-radius:6px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2px;cursor:pointer;overflow:hidden}
 .seat b{font-size:16px;line-height:1.1;word-break:break-word}.seat small{font-size:11px;color:#444}
+body.edit .seat,body.edit #tray span{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#tray{min-height:44px}
 .seat.empty{border-color:#bbb;background:#fafafa}.seat.sel{outline:3px solid #2563eb}
 .r{background:#fecaca}.o{background:#fed7aa}.g{background:#bbf7d0}
 #tray{padding:8px;display:flex;flex-wrap:wrap;gap:6px}#tray span{padding:5px 9px;background:#fde68a;border-radius:14px}#tray span.sel{outline:3px solid #2563eb}
-#sheet{position:fixed;inset:auto 0 0 0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0005;padding:12px;display:none;max-height:75vh;overflow:auto;z-index:9}
+#sheet{position:fixed;inset:auto 0 0 0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0005;padding:12px;display:none;max-height:88vh;overflow:auto;z-index:9}
 #sheet h3{margin:0 0 8px}#btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
 #btns button{padding:12px 6px}.pos{background:#dcfce7}.neg{background:#fee2e2}.ev{background:#dbeafe}
-#hist{font-size:12px;color:#555;margin-top:8px}
+#hist{font-size:13px;margin-top:10px}
+#grab{position:sticky;top:-12px;background:#fff;margin:-12px -12px 6px;padding:8px 12px;touch-action:none;cursor:grab;z-index:2}
+#grab i{display:block;width:44px;height:5px;border-radius:3px;background:#bbb;margin:0 auto 8px}#grab h3{margin:0}
+.sum{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px}.sum span{padding:3px 9px;border-radius:12px;font-size:12px}
+.row{display:flex;gap:8px;padding:6px 9px;border-radius:6px;margin-bottom:3px}.row i{flex:1;text-align:right;font-style:normal;opacity:.8}
+.gp{background:#dcfce7;color:#166534}.gn{background:#fee2e2;color:#991b1b}.gz{background:#f3f4f6;color:#444}.ev{background:#dbeafe;color:#1e40af}
 </style></head><body>
 <header>
 <select id="cl"></select>
@@ -26,7 +32,7 @@ button.on{background:#2563eb;color:#fff;border-color:#2563eb}
 <button id="mode">Remarques</button><button id="ed">Placer</button><button id="rnd">🎲</button>
 <label><input type="checkbox" id="oa" checked> F/G</label><label><input type="checkbox" id="os" checked> règles</label>
 </header><div id="msg"></div><div id="plan"></div><div id="tray"></div>
-<div id="sheet"><h3 id="sn"></h3><input id="cm" placeholder="Commentaire (facultatif)" style="width:100%;margin-bottom:8px"><div id="btns"></div><div id="hist"></div><button onclick="closeS()" style="margin-top:10px;width:100%">Fermer</button></div>
+<div id="sheet"><div id="grab"><i></i><h3 id="sn"></h3></div><input id="cm" placeholder="Commentaire (facultatif)" style="width:100%;margin-bottom:8px"><div id="btns"></div><div id="hist"></div><button onclick="closeS()" style="margin-top:10px;width:100%">Fermer</button></div>
 <script>
 // >>> Mettre ici l'URL de déploiement Apps Script
 const API="https://script.google.com/macros/s/AKfycbwZlol76URK2oMktwInWM8ig9ERy38_yht9GUD6OTDTO-eNTDiJB4NJ9dSWTvOqfYPEuA/exec";
@@ -55,8 +61,9 @@ function score(arr,SE){const pos={},at={};arr.forEach((s,i)=>{if(s){pos[key(s)]=
  if(o.a)Object.keys(at).forEach(k=>{const [b,y,x]=k.split("-").map(Number),n=at[b+"-"+y+"-"+(x+1)];if(n&&n.Genre==at[k].Genre)sc+=1});return sc}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function gen(silent){S.plan=+$("#pl").value||S.plan;const SE=seats(S.plan);let best=null,bs=1e9;
- for(let t=0;t<6&&bs>0;t++){let a=shuffle([...stu()]).slice(0,SE.length);while(a.length<SE.length)a.push(null);let s=score(a,SE);
-  for(let i=0;i<1500&&s>0;i++){const x=Math.random()*a.length|0,y=Math.random()*a.length|0;[a[x],a[y]]=[a[y],a[x]];const n=score(a,SE);if(n<=s)s=n;else[a[x],a[y]]=[a[y],a[x]]}
+ const pri=q=>(S.plan==3&&q.k>=2?1000:0)+q.y,n0=stu().length,idx=SE.map((q,i)=>i).sort((i,j)=>pri(SE[i])-pri(SE[j])||i-j).slice(0,n0);
+ for(let t=0;t<6&&bs>0;t++){let a=SE.map(()=>null);shuffle([...stu()]).slice(0,idx.length).forEach((e,q)=>a[idx[q]]=e);let s=score(a,SE);
+  for(let i=0;i<1500&&s>0;i++){const x=idx[Math.random()*idx.length|0],y=idx[Math.random()*idx.length|0];[a[x],a[y]]=[a[y],a[x]];const n=score(a,SE);if(n<=s)s=n;else[a[x],a[y]]=[a[y],a[x]]}
   if(s<bs){bs=s;best=a.slice()}}
  S.map={};best.forEach((s,i)=>{if(s)S.map[SE[i].id]=key(s)});save();if(!silent)draw();if(bs>0)msg("Plan généré avec "+bs+" contrainte(s) non respectée(s)");else if(!silent)msg("")}
 function save(){post({action:"plan",date:today(),classe:S.cl,plan:S.plan,data:JSON.stringify(S.map)});const i=D.plans.findIndex(x=>x.Date==today()&&x.Classe==S.cl);const r={Date:today(),Classe:S.cl,Plan:S.plan,Data:JSON.stringify(S.map)};i<0?D.plans.push(r):D.plans[i]=r}
@@ -70,28 +77,52 @@ function draw(){const SE=seats(S.plan),R=rappels(),placed=Object.values(S.map);l
  // rendu par blocs
  h="";let k=0;LAY[S.plan].forEach(col=>{h+='<div class="col">';col.forEach(([c])=>{h+=`<div class="blk" style="grid-template-columns:repeat(${c},1fr)">`;
   SE.filter(s=>s.k==k).forEach(s=>{const n=S.map[s.id],e=n&&stu().find(e=>key(e)==n);
-   if(!e){h+=`<div class="seat empty ${S.sel&&S.sel.seat==s.id?"sel":""}" onclick="tap('${s.id}')"></div>`;return}
+   if(!e){h+=`<div data-id="${s.id}" class="seat empty ${S.sel&&S.sel.seat==s.id?"sel":""}" onclick="tap('${s.id}')"></div>`;return}
    const v=note(n),cc=v<=6?"r":v<=8?"o":v>=12?"g":"",td=D.log.filter(l=>l.Classe==S.cl&&l.Eleve==n&&l.Date==today());
    const p=td.filter(l=>l.Points>0).length,m=td.filter(l=>l.Points<0).length;
-   h+=`<div class="seat ${cc} ${S.sel&&S.sel.seat==s.id?"sel":""}" onclick="tap('${s.id}')"><b>${e.Prenom}</b><small>${R[n]?"📓 ":""}${v}${p?" +"+p:""}${m?" −"+m:""}</small></div>`});
+   h+=`<div data-id="${s.id}" class="seat ${cc} ${S.sel&&S.sel.seat==s.id?"sel":""}" onclick="tap('${s.id}')"><b>${e.Prenom}</b><small>${R[n]?"📓 ":""}${v}${p?" +"+p:""}${m?" −"+m:""}</small></div>`});
   h+="</div>";k++});h+="</div>"});
  $("#plan").innerHTML=h;
- $("#tray").innerHTML=stu().filter(e=>!placed.includes(key(e))).map(e=>`<span class="${S.sel&&S.sel.stu==key(e)?"sel":""}" onclick="S.sel={stu:'${key(e).replace(/'/g,"\\'")}'};draw()">${e.Prenom}</span>`).join("")}
-function tap(id){
+ $("#tray").innerHTML=stu().filter(e=>!placed.includes(key(e))).map(e=>`<span data-stu="${key(e)}" class="${S.sel&&S.sel.stu==key(e)?"sel":""}" onclick="S.sel={stu:'${key(e).replace(/'/g,"\\'")}'};draw()">${e.Prenom}</span>`).join("")}
+function tap(id){if(Date.now()-(window._nc||0)<300)return;
  if(!S.ed){const n=S.map[id];if(n)openS(n);return}
  if(!S.sel){S.sel={seat:id};return draw()}
  if(S.sel.stu){S.map[id]=S.sel.stu}else if(S.sel.seat!=id){const a=S.map[S.sel.seat],b=S.map[id];b?S.map[S.sel.seat]=b:delete S.map[S.sel.seat];a?S.map[id]=a:delete S.map[id]}
  S.sel=null;save();draw()}
 function openS(n){S.cur=n;$("#sn").textContent=n+"  (note "+note(n)+")";$("#cm").value="";
  $("#btns").innerHTML=D.types.filter(t=>t.Categorie==S.mode).map(t=>`<button class="${S.mode=="eval"?"ev":t.Points>0?"pos":t.Points<0?"neg":""}" onclick="add('${t.Nom.replace(/'/g,"\\'")}')">${t.Nom} ${t.Points?(t.Points>0?"+":"")+t.Points:""}</button>`).join("");
- $("#hist").innerHTML=D.log.filter(l=>l.Classe==S.cl&&l.Eleve==n).slice(-6).reverse().map(l=>`${l.Date} · ${l.Type} ${l.Commentaire||""}`).join("<br>");$("#sheet").style.display="block"}
-function closeS(){$("#sheet").style.display="none"}
+ const L=D.log.filter(l=>l.Classe==S.cl&&l.Eleve==n).reverse(),cnt={};L.forEach(l=>cnt[l.Type]=(cnt[l.Type]||0)+1);
+ const cl=l=>T(l.Type).Categorie=="eval"?"ev":l.Points>0?"gp":l.Points<0?"gn":"gz",dt=d=>String(d).slice(8,10)+"/"+String(d).slice(5,7);
+ $("#hist").innerHTML="<b>Récapitulatif</b> ("+L.length+" remarque"+(L.length>1?"s":"")+")"+(L.length?`<div class="sum">${Object.entries(cnt).map(([t,c])=>`<span class="${cl({Type:t,Points:T(t).Points})}">${t} ×${c}</span>`).join("")}</div>`+L.map(l=>`<div class="row ${cl(l)}"><span>${dt(l.Date)}</span><b>${l.Type}</b><span>${l.Points>0?"+":""}${l.Points||""}</span><i>${l.Commentaire||""}</i></div>`).join(""):"<br><i>Aucune remarque pour l'instant</i>");
+ $("#sheet").scrollTop=0;$("#sheet").style.display="block"}
+function closeS(){$("#sheet").style.display="none";$("#sheet").style.transform=""}
 function add(t){const d={action:"log",date:today(),classe:S.cl,eleve:S.cur,type:t,points:Number(T(t).Points||0),comment:$("#cm").value};
  post(d);D.log.push({Date:d.date,Classe:d.classe,Eleve:d.eleve,Type:t,Points:d.points,Commentaire:d.comment});localStorage.pdc=JSON.stringify(D);closeS();draw()}
 $("#cl").onchange=e=>{S.cl=e.target.value;openPlan()};
 $("#pl").onchange=()=>{S.plan=+$("#pl").value;gen()};
 $("#rnd").onclick=()=>gen();
-$("#ed").onclick=e=>{S.ed=!S.ed;S.sel=null;e.target.classList.toggle("on",S.ed);e.target.textContent=S.ed?"Terminer":"Placer"};
+$("#ed").onclick=e=>{S.ed=!S.ed;S.sel=null;e.target.classList.toggle("on",S.ed);document.body.classList.toggle("edit",S.ed);e.target.textContent=S.ed?"Terminer":"Placer"};
 $("#mode").onclick=e=>{S.mode=S.mode=="remarque"?"eval":"remarque";e.target.textContent=S.mode=="eval"?"Éval TP":"Remarques"};
+(()=>{let y0=null;const sh=$("#sheet"),g=$("#grab");
+ g.addEventListener("pointerdown",e=>{y0=e.clientY;sh.style.transition="none";g.setPointerCapture(e.pointerId)});
+ g.addEventListener("pointermove",e=>{if(y0!=null)sh.style.transform="translateY("+Math.max(0,e.clientY-y0)+"px)"});
+ const up=e=>{if(y0==null)return;const d=e.clientY-y0;y0=null;sh.style.transition="transform .2s";sh.style.transform="";if(d>80)closeS()};
+ g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up)})();
+let G=null;
+function endG(){if(G&&G.gh)G.gh.remove();if(G)G.el.style.opacity="";G=null}
+document.addEventListener("pointerdown",e=>{if(!S.ed)return;const el=e.target.closest(".seat,#tray span");if(!el)return;
+ const src=el.dataset.id!==undefined?{seat:el.dataset.id}:{stu:el.dataset.stu};if(src.seat&&!S.map[src.seat])return;G={src,x:e.clientX,y:e.clientY,on:false,el}});
+document.addEventListener("pointermove",e=>{if(!G)return;
+ if(!G.on){if(Math.hypot(e.clientX-G.x,e.clientY-G.y)<8)return;G.on=true;G.gh=G.el.cloneNode(true);
+  G.gh.style.cssText="position:fixed;pointer-events:none;opacity:.85;z-index:99;width:"+G.el.offsetWidth+"px;height:"+G.el.offsetHeight+"px";document.body.appendChild(G.gh);G.el.style.opacity=.3}
+ G.gh.style.left=e.clientX-G.el.offsetWidth/2+"px";G.gh.style.top=e.clientY-G.el.offsetHeight/2+"px"});
+document.addEventListener("pointerup",e=>{if(!G)return;const g=G;endG();if(!g.on)return;window._nc=Date.now();
+ const t=document.elementFromPoint(e.clientX,e.clientY),tg=t&&t.closest(".seat,#tray");if(!tg)return draw();
+ const a=g.src.seat?S.map[g.src.seat]:g.src.stu;
+ if(tg.id=="tray"){if(g.src.seat){delete S.map[g.src.seat];save()}return draw()}
+ const id=tg.dataset.id;if(id===g.src.seat)return draw();const b=S.map[id];
+ if(g.src.seat){b?S.map[g.src.seat]=b:delete S.map[g.src.seat]}
+ S.map[id]=a;S.sel=null;save();draw()});
+document.addEventListener("pointercancel",endG);
 load();
 </script></body></html>
