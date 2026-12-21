@@ -10,8 +10,8 @@ button.on{background:#2563eb;color:#fff;border-color:#2563eb}
 #plan{display:flex;flex-wrap:nowrap;gap:18px 26px;padding:12px;overflow-x:auto;align-items:flex-end}#plan::before,#plan::after{content:"";margin:auto}
 .col{display:flex;flex-direction:column;gap:12px}
 .blk{display:grid;gap:3px}
-.seat{min-width:66px;height:62px;border:2px solid #222;border-radius:6px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2px;cursor:pointer;overflow:hidden}
-.seat b{font-size:16px;line-height:1.1;word-break:break-word}.seat small{font-size:11px;color:#444}
+.seat{width:var(--sw,66px);height:var(--sh,62px);border:2px solid #222;border-radius:6px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2px;cursor:pointer;overflow:hidden}
+.seat b{font-size:var(--fs,16px);line-height:1.1;word-break:break-word}.seat small{font-size:max(11px,calc(var(--fs,16px)*.68));color:#444}
 body.edit .seat,body.edit #tray span{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#tray{min-height:44px}
 .seat.empty{border-color:#bbb;background:#fafafa}.seat.sel{outline:3px solid #2563eb}
 .r{background:#fecaca}.o{background:#fed7aa}.g{background:#bbf7d0}
@@ -30,11 +30,13 @@ body:not(.flip) #tb1,body.flip #tb2{display:block}body.flip .col{flex-direction:
 .sum{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px}.sum span{padding:3px 9px;border-radius:12px;font-size:12px}
 .row{display:flex;gap:8px;padding:6px 9px;border-radius:6px;margin-bottom:3px}.row i{flex:1;text-align:right;font-style:normal;opacity:.8}
 .gp{background:#dcfce7;color:#166534}.gn{background:#fee2e2;color:#991b1b}.gz{background:#f3f4f6;color:#444}.ev{background:#dbeafe;color:#1e40af}
+.tb{padding:6px 4px;font-size:12px}.tb b{font-size:26px;letter-spacing:1px;margin-left:8px;vertical-align:middle}
+#az{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#fff;border-radius:12px;box-shadow:0 4px 24px #0006;padding:14px;display:none;z-index:11;flex-direction:column;gap:8px;min-width:250px}#az button{padding:10px}
 </style></head><body>
 <header>
 <select id="cl"></select>
-<select id="pl"><option value="1">Plan 1 (îlots)</option><option value="2">Plan 2</option><option value="3">Plan 3</option></select>
-<button id="mode">Remarques</button><button id="ed">Placer</button><button id="rnd">🎲</button><button id="bb">📊</button><button id="fl" title="Inverser devant/derrière">⇅</button>
+<select id="pl"><option value="1">Plan 1</option><option value="2">Plan 2</option><option value="3">Plan 3</option></select>
+<button id="mode">Remarques</button><button id="ed">Placer</button><button id="rnd">🎲</button><button id="bb">📊</button><button id="fl" title="Inverser devant/derrière">⇅</button><button id="az1" title="Ordre alphabétique">A→Z</button>
 <label><input type="checkbox" id="oa" checked> F/G</label><label><input type="checkbox" id="os" checked> règles</label>
 </header><div id="msg"></div><div class="tb" id="tb1">▲ Tableau (devant)</div><div id="plan"></div><div class="tb" id="tb2">▼ Tableau (devant)</div><div id="tray"></div>
 <div id="bil"><h3>Bilans et trimestres</h3><div>Trimestre en cours : <b id="trc"></b></div>
@@ -44,9 +46,11 @@ body:not(.flip) #tb1,body.flip #tb2{display:block}body.flip .col{flex-direction:
 <p>Trimestre : <select id="tf" onchange="setCfg('TrimestreForce',this.value=='auto'?'':this.value);$('#trc').textContent=trl();draw()"><option value="auto">Automatique (selon la date)</option><option value="1">Forcer T1</option><option value="2">Forcer T2</option><option value="3">Forcer T3</option></select></p>
 <p>Fin du T1 <input id="t1" style="width:70px" placeholder="JJ/MM" onchange="setCfg('T1Fin',this.value);$('#trc').textContent=trl();draw()"> Fin du T2 <input id="t2" style="width:70px" placeholder="JJ/MM" onchange="setCfg('T2Fin',this.value);$('#trc').textContent=trl();draw()"></p>
 <p><label><input type="checkbox" id="ts" onchange="setCfg('TirageParSeance',this.checked?'oui':'');openPlan(S.plan)"> Nouveau tirage au hasard à chaque séance</label></p>
+<p>Noms des plans : <input id="pn1" style="width:105px" onchange="setCfg('NomPlan1',this.value);refreshPN()"> <input id="pn2" style="width:105px" onchange="setCfg('NomPlan2',this.value);refreshPN()"> <input id="pn3" style="width:105px" onchange="setCfg('NomPlan3',this.value);refreshPN()"></p>
+<p>Couleur de fond de la classe <b id="ccn"></b> : <input type="color" id="cc" onchange="setCfg('Couleur_'+S.cl,this.value);applyBg()"> <button onclick="setCfg('Couleur_'+S.cl,'');applyBg();$('#cc').value='#f3f4f6'">Par défaut</button></p>
 <p>Fermeture auto des remarques (secondes, 0 = jamais) : <input id="dl" type="number" min="0" style="width:70px" onchange="setCfg('DelaiFermeture',this.value)"></p>
 <p><button onclick="resetAll()" style="background:#fee2e2">Remettre tout à zéro (fin d'année)</button></p>
-<button onclick="$('#bil').style.display='none'" style="width:100%">Fermer</button></div><div id="print"></div>
+<button onclick="$('#bil').style.display='none'" style="width:100%">Fermer</button></div><div id="az"><b>Placer par ordre alphabétique (noms)</b><small>Élèves placés de préférence devant. Le plan actuel sera remplacé.</small><button onclick="fillAlpha('col')">Colonne par colonne</button><button onclick="fillAlpha('row')">Ligne par ligne</button><button onclick="$('#az').style.display='none'">Annuler</button></div><div id="print"></div>
 <div id="sheet"><div id="grab"><i></i><h3 id="sn"></h3></div><input id="cm" placeholder="Commentaire (facultatif)" style="width:100%;margin-bottom:8px"><div id="btns"></div><div id="hist"></div><button onclick="closeS()" style="margin-top:10px;width:100%">Fermer</button></div>
 <script>
 // >>> Mettre ici l'URL de déploiement Apps Script
@@ -66,8 +70,8 @@ const TR=()=>{const f=+cfg("TrimestreForce");return f>=1&&f<=3?f:autoT()};
 const hh=x=>{const m=String(x||"").match(/(\d+)[:h](\d+)/);return m?m[1].padStart(2,"0")+":"+m[2]:""};
 function setCfg(k,v){const c=D.config.find(x=>x.Cle==k);c?c.Valeur=v:D.config.push({Cle:k,Valeur:v});localStorage.pdc=JSON.stringify(D);post({action:"config",key:k,value:v})}
 const stu=()=>D.eleves.filter(e=>e.Classe==S.cl);
-function seats(p){const o=[];let k=0;LAY[p].forEach(col=>{let y=0;col.forEach(([c,r])=>{for(let j=0;j<r;j++)for(let i=0;i<c;i++)o.push({id:k+"-"+j+"-"+i,k,x:i,y:y+j,c});k++;y+=r})});return o}
-function init(){[["Manque de travail",-1],["Autre",0]].forEach(([n,p])=>{if(!D.types.some(t=>t.Nom==n))D.types.push({Nom:n,Points:p,Categorie:"remarque",Rappel:"non"})});
+function seats(p){const o=[];let k=0;LAY[p].forEach((col,ci)=>{let y=0;col.forEach(([c,r])=>{for(let j=0;j<r;j++)for(let i=0;i<c;i++)o.push({id:k+"-"+j+"-"+i,k,x:i,y:y+j,c,ci});k++;y+=r})});return o}
+function init(){refreshPN();[["Manque de travail",-1],["Autre",0]].forEach(([n,p])=>{if(!D.types.some(t=>t.Nom==n))D.types.push({Nom:n,Points:p,Categorie:"remarque",Rappel:"non"})});
  const cls=[...new Set(D.eleves.map(e=>e.Classe))];$("#cl").innerHTML=cls.map(c=>`<option>${c}</option>`).join("");
  const j=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][new Date().getDay()],h=new Date().toTimeString().slice(0,5);
  const day=D.edt.filter(x=>String(x.Jour).toLowerCase()==j).sort((a,b)=>hh(a.Heure)<hh(b.Heure)?-1:1);
@@ -98,12 +102,19 @@ function note(k){return 10+D.log.filter(l=>l.Classe==S.cl&&l.Eleve==k&&(l.Trimes
 function rappels(){const prev=D.log.filter(l=>l.Classe==S.cl&&l.Date<today()).map(l=>l.Date).sort().pop(),r={};
  D.log.filter(l=>l.Classe==S.cl&&l.Date==prev&&T(l.Type).Rappel=="oui").forEach(l=>r[l.Eleve]=(r[l.Eleve]||"")+" "+l.Type);return r}
 const rowsOf=(a,c)=>{const q=[];for(let i=0;i<a.length;i+=c)q.push(a.slice(i,i+c));return S.flip?q.reverse().flat():q.map(x=>x.reverse()).flat()};
+const PN=n=>cfg("NomPlan"+n)||["Plan 1","Plan 2","Plan 3"][n-1];
+function refreshPN(){$("#pl").innerHTML=[1,2,3].map(n=>`<option value="${n}">${PN(n)}</option>`).join("");$("#pl").value=S.plan}
+function applyBg(){document.body.style.background=cfg("Couleur_"+S.cl)||""}
+function fit(){const L=LAY[S.plan],W=($("#plan").clientWidth||innerWidth)-24,gc=W<500?12:26,cols=L.map(c=>Math.max(...c.map(b=>b[0]))),tot=cols.reduce((a,b)=>a+b,0),
+ ig=cols.reduce((a,c)=>a+(c-1)*3,0),w=Math.max(54,Math.min(130,Math.floor((W-ig-(L.length+1)*gc-2)/tot))),st=$("#plan").style;
+ st.setProperty("--sw",w+"px");st.setProperty("--sh",Math.round(Math.max(60,Math.min(92,w*.95)))+"px");st.setProperty("--fs",Math.max(13,Math.min(21,Math.round(w*.3)))+"px");st.columnGap=gc+"px"}
+let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!G)draw()},150)});
 const trl=()=>"T"+TR()+(+cfg("TrimestreForce")>=1?" (forcé)":" (auto)");
-function draw(){$("#bb").textContent="📊 T"+TR();const SE=seats(S.plan),R=rappels(),placed=Object.values(S.map);let h="";
+function draw(){$("#bb").textContent="📊 T"+TR();applyBg();fit();$("#tb1").innerHTML=$("#tb2").innerHTML="<small>TABLEAU</small><b>"+S.cl+"</b>";const SE=seats(S.plan),R=rappels(),placed=Object.values(S.map);let h="";
  LAY[S.plan].forEach((col,ci)=>{h+='<div class="col">';let k=SE.find(s=>s.k>=0).k;
   col.forEach(()=>{});h+="</div>"});
  // rendu par blocs
- h="";let k=0;LAY[S.plan].forEach(col=>{h+='<div class="col">';col.forEach(([c])=>{h+=`<div class="blk" style="grid-template-columns:repeat(${c},1fr)">`;
+ h="";let k=0;LAY[S.plan].forEach(col=>{h+='<div class="col">';col.forEach(([c])=>{h+=`<div class="blk" style="grid-template-columns:repeat(${c},var(--sw))">`;
   rowsOf(SE.filter(s=>s.k==k),c).forEach(s=>{const n=S.map[s.id],e=n&&stu().find(e=>key(e)==n);
    if(!e){h+=`<div data-id="${s.id}" class="seat empty ${S.sel&&S.sel.seat==s.id?"sel":""}" onclick="tap('${s.id}')"></div>`;return}
    const v=note(n),cc=v<=6?"r":v<=8?"o":v>=12?"g":"",td=D.log.filter(l=>l.Classe==S.cl&&l.Eleve==n&&l.Date==today());
@@ -148,7 +159,7 @@ function pdf(){const per=$("#bp").value;$("#print").innerHTML=bcls().map(c=>pupi
  (s.L.map(l=>`<div class="row ${clr(l)}"><span>${dtf(l.Date)}</span><b>${l.Type}</b><span>${l.Points>0?"+":""}${l.Points||""}</span><i>${l.Commentaire||""}</i></div>`).join("")||"<i>Aucune remarque</i>")+"</section>"}).join("")).join("");window.print()}
 function resetAll(){if(!confirm("Confirmation 1/2 : remettre à zéro toute l'année ? Toutes les remarques et tous les plans seront effacés. Avez-vous exporté les bilans ?"))return;if(prompt("Confirmation 2/2 : cette action est définitive. Tapez ZERO pour confirmer")!=="ZERO")return;
  D.log=[];D.plans=[];setCfg("Trimestre",1);post({action:"reset"});$("#bil").style.display="none";openPlan()}
-$("#bb").onclick=()=>{$("#ts").checked=cfg("TirageParSeance")=="oui";$("#trc").textContent=trl();$("#tf").value=+cfg("TrimestreForce")>=1?cfg("TrimestreForce"):"auto";$("#t1").value=dmd(cfg("T1Fin"),"25/11");$("#t2").value=dmd(cfg("T2Fin"),"03/03");$("#bp").value=TR();const v=cfg("DelaiFermeture");$("#dl").value=v===null||v===""?20:v;$("#bil").style.display="block"};
+$("#bb").onclick=()=>{$("#ccn").textContent=S.cl;$("#cc").value=cfg("Couleur_"+S.cl)||"#f3f4f6";[1,2,3].forEach(n=>$("#pn"+n).value=PN(n));$("#ts").checked=cfg("TirageParSeance")=="oui";$("#trc").textContent=trl();$("#tf").value=+cfg("TrimestreForce")>=1?cfg("TrimestreForce"):"auto";$("#t1").value=dmd(cfg("T1Fin"),"25/11");$("#t2").value=dmd(cfg("T2Fin"),"03/03");$("#bp").value=TR();const v=cfg("DelaiFermeture");$("#dl").value=v===null||v===""?20:v;$("#bil").style.display="block"};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!S.manual&&!S.ed)load()});
 (()=>{let y0=null;const sh=$("#sheet"),g=$("#grab");
  g.addEventListener("pointerdown",e=>{y0=e.clientY;sh.style.transition="none";g.setPointerCapture(e.pointerId)});
@@ -157,6 +168,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!S.manual
  g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up)})();
 S.flip=localStorage.flip2!="0";document.body.classList.toggle("flip",S.flip);
 $("#fl").onclick=()=>{S.flip=!S.flip;localStorage.flip2=S.flip?"1":"0";document.body.classList.toggle("flip",S.flip);draw()};
+function fillAlpha(mode){$("#az").style.display="none";const SE=seats(S.plan),st=[...stu()].sort((a,b)=>String(a.Nom).localeCompare(b.Nom,"fr")||String(a.Prenom).localeCompare(b.Prenom,"fr")),
+ pri=q=>(S.plan==3&&q.k>=2?1000:0)+q.y,act=SE.map((q,i)=>i).sort((i,j)=>pri(SE[i])-pri(SE[j])||i-j).slice(0,st.length).map(i=>SE[i]);
+ act.sort(mode=="col"?(a,b)=>a.ci-b.ci||a.x-b.x||a.y-b.y:(a,b)=>a.y-b.y||a.ci-b.ci||a.x-b.x);
+ S.map={};act.forEach((q,i)=>{S.map[q.id]=key(st[i])});S.sel=null;save();draw();msg("")}
+$("#az1").onclick=()=>$("#az").style.display="flex";
 let G=null;
 function endG(){if(G&&G.gh)G.gh.remove();if(G)G.el.style.opacity="";G=null}
 document.addEventListener("pointerdown",e=>{if(!S.ed)return;const el=e.target.closest(".seat,#tray span");if(!el)return;
