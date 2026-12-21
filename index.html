@@ -20,7 +20,9 @@ body.edit .seat,body.edit #tray span{touch-action:none;cursor:grab;user-select:n
 #sheet h3{margin:0 0 8px}#btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
 #btns button{padding:12px 6px}.pos{background:#dcfce7}.neg{background:#fee2e2}.ev{background:#dbeafe}
 #bil{position:fixed;inset:auto 0 0 0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0005;padding:14px;display:none;max-height:88vh;overflow:auto;z-index:10}#bil button,#bil select,#bil input{margin:4px 4px 4px 0}
-#print{display:none}.row u{cursor:pointer;text-decoration:none;padding:0 4px}
+#print{display:none}
+.tb{display:none;text-align:center;background:#374151;color:#fff;margin:6px 12px;padding:4px;border-radius:6px;font-size:12px}
+body:not(.flip) #tb1,body.flip #tb2{display:block}body.flip .col{flex-direction:column-reverse}body.flip #plan{flex-wrap:wrap-reverse}.row u{cursor:pointer;text-decoration:none;padding:0 4px}
 @media print{body>*:not(#print){display:none!important}#print{display:block}.pg{page-break-after:always}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:#fff}}
 #hist{font-size:13px;margin-top:10px}
 #grab{position:sticky;top:-12px;background:#fff;margin:-12px -12px 6px;padding:8px 12px;touch-action:none;cursor:grab;z-index:2}
@@ -32,9 +34,9 @@ body.edit .seat,body.edit #tray span{touch-action:none;cursor:grab;user-select:n
 <header>
 <select id="cl"></select>
 <select id="pl"><option value="1">Plan 1 (îlots)</option><option value="2">Plan 2</option><option value="3">Plan 3</option></select>
-<button id="mode">Remarques</button><button id="ed">Placer</button><button id="rnd">🎲</button><button id="bb">📊</button>
+<button id="mode">Remarques</button><button id="ed">Placer</button><button id="rnd">🎲</button><button id="bb">📊</button><button id="fl" title="Inverser devant/derrière">⇅</button>
 <label><input type="checkbox" id="oa" checked> F/G</label><label><input type="checkbox" id="os" checked> règles</label>
-</header><div id="msg"></div><div id="plan"></div><div id="tray"></div>
+</header><div id="msg"></div><div class="tb" id="tb1">▲ Tableau (devant)</div><div id="plan"></div><div class="tb" id="tb2">▼ Tableau (devant)</div><div id="tray"></div>
 <div id="bil"><h3>Bilans et trimestres</h3><div>Trimestre en cours : <b id="trc"></b></div>
 <p><select id="bp"><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="all">Année</option></select>
 <select id="bs"><option value="c">Classe actuelle</option><option value="a">Toutes les classes</option></select></p>
@@ -64,7 +66,7 @@ const hh=x=>{const m=String(x||"").match(/(\d+)[:h](\d+)/);return m?m[1].padStar
 function setCfg(k,v){const c=D.config.find(x=>x.Cle==k);c?c.Valeur=v:D.config.push({Cle:k,Valeur:v});localStorage.pdc=JSON.stringify(D);post({action:"config",key:k,value:v})}
 const stu=()=>D.eleves.filter(e=>e.Classe==S.cl);
 function seats(p){const o=[];let k=0;LAY[p].forEach(col=>{let y=0;col.forEach(([c,r])=>{for(let j=0;j<r;j++)for(let i=0;i<c;i++)o.push({id:k+"-"+j+"-"+i,k,x:i,y:y+j,c});k++;y+=r})});return o}
-function init(){if(!D.types.some(t=>t.Nom=="Autre"))D.types.push({Nom:"Autre",Points:0,Categorie:"remarque",Rappel:"non"});
+function init(){[["Manque de travail",-1],["Autre",0]].forEach(([n,p])=>{if(!D.types.some(t=>t.Nom==n))D.types.push({Nom:n,Points:p,Categorie:"remarque",Rappel:"non"})});
  const cls=[...new Set(D.eleves.map(e=>e.Classe))];$("#cl").innerHTML=cls.map(c=>`<option>${c}</option>`).join("");
  const j=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][new Date().getDay()],h=new Date().toTimeString().slice(0,5);
  const day=D.edt.filter(x=>String(x.Jour).toLowerCase()==j).sort((a,b)=>hh(a.Heure)<hh(b.Heure)?-1:1);
@@ -91,13 +93,14 @@ const T=n=>D.types.find(t=>t.Nom==n)||{};
 function note(k){return 10+D.log.filter(l=>l.Classe==S.cl&&l.Eleve==k&&(l.Trimestre||1)==TR()&&T(l.Type).Categorie!="eval").reduce((a,l)=>a+Number(l.Points||0),0)}
 function rappels(){const prev=D.log.filter(l=>l.Classe==S.cl&&l.Date<today()).map(l=>l.Date).sort().pop(),r={};
  D.log.filter(l=>l.Classe==S.cl&&l.Date==prev&&T(l.Type).Rappel=="oui").forEach(l=>r[l.Eleve]=(r[l.Eleve]||"")+" "+l.Type);return r}
+const rowsOf=(a,c)=>{if(!S.flip)return a;const q=[];for(let i=0;i<a.length;i+=c)q.unshift(a.slice(i,i+c));return q.flat()};
 const trl=()=>"T"+TR()+(+cfg("TrimestreForce")>=1?" (forcé)":" (auto)");
 function draw(){$("#bb").textContent="📊 T"+TR();const SE=seats(S.plan),R=rappels(),placed=Object.values(S.map);let h="";
  LAY[S.plan].forEach((col,ci)=>{h+='<div class="col">';let k=SE.find(s=>s.k>=0).k;
   col.forEach(()=>{});h+="</div>"});
  // rendu par blocs
  h="";let k=0;LAY[S.plan].forEach(col=>{h+='<div class="col">';col.forEach(([c])=>{h+=`<div class="blk" style="grid-template-columns:repeat(${c},1fr)">`;
-  SE.filter(s=>s.k==k).forEach(s=>{const n=S.map[s.id],e=n&&stu().find(e=>key(e)==n);
+  rowsOf(SE.filter(s=>s.k==k),c).forEach(s=>{const n=S.map[s.id],e=n&&stu().find(e=>key(e)==n);
    if(!e){h+=`<div data-id="${s.id}" class="seat empty ${S.sel&&S.sel.seat==s.id?"sel":""}" onclick="tap('${s.id}')"></div>`;return}
    const v=note(n),cc=v<=6?"r":v<=8?"o":v>=12?"g":"",td=D.log.filter(l=>l.Classe==S.cl&&l.Eleve==n&&l.Date==today());
    const p=td.filter(l=>l.Points>0).length,m=td.filter(l=>l.Points<0).length;
@@ -139,7 +142,7 @@ function csv(){const per=$("#bp").value,ty=D.types.map(t=>t.Nom),rw=[["Classe","
 function pdf(){const per=$("#bp").value;$("#print").innerHTML=bcls().map(c=>pupils(c).map(e=>{const s=stats(c,e,per);
  return `<section class="pg"><h2>${e.Prenom} ${e.Nom}</h2><p>Classe ${c} · ${per=="all"?"Année":"Trimestre "+per}</p><p>Note de comportement : <b>${s.note}/10</b> (<span class="gp">+${s.pos}</span> / <span class="gn">${s.neg}</span>)</p>`+
  (s.L.map(l=>`<div class="row ${clr(l)}"><span>${dtf(l.Date)}</span><b>${l.Type}</b><span>${l.Points>0?"+":""}${l.Points||""}</span><i>${l.Commentaire||""}</i></div>`).join("")||"<i>Aucune remarque</i>")+"</section>"}).join("")).join("");window.print()}
-function resetAll(){if(prompt("Cela efface toutes les remarques et tous les plans. Exportez d'abord les bilans. Tapez ZERO pour confirmer")!=="ZERO")return;
+function resetAll(){if(!confirm("Confirmation 1/2 : remettre à zéro toute l'année ? Toutes les remarques et tous les plans seront effacés. Avez-vous exporté les bilans ?"))return;if(prompt("Confirmation 2/2 : cette action est définitive. Tapez ZERO pour confirmer")!=="ZERO")return;
  D.log=[];D.plans=[];setCfg("Trimestre",1);post({action:"reset"});$("#bil").style.display="none";openPlan()}
 $("#bb").onclick=()=>{$("#trc").textContent=trl();$("#tf").value=+cfg("TrimestreForce")>=1?cfg("TrimestreForce"):"auto";$("#t1").value=dmd(cfg("T1Fin"),"25/11");$("#t2").value=dmd(cfg("T2Fin"),"03/03");$("#bp").value=TR();const v=cfg("DelaiFermeture");$("#dl").value=v===null||v===""?20:v;$("#bil").style.display="block"};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!S.manual&&!S.ed)load()});
@@ -148,6 +151,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!S.manual
  g.addEventListener("pointermove",e=>{if(y0!=null)sh.style.transform="translateY("+Math.max(0,e.clientY-y0)+"px)"});
  const up=e=>{if(y0==null)return;const d=e.clientY-y0;y0=null;sh.style.transition="transform .2s";sh.style.transform="";if(d>80)closeS()};
  g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up)})();
+S.flip=localStorage.flip2!="0";document.body.classList.toggle("flip",S.flip);
+$("#fl").onclick=()=>{S.flip=!S.flip;localStorage.flip2=S.flip?"1":"0";document.body.classList.toggle("flip",S.flip);draw()};
 let G=null;
 function endG(){if(G&&G.gh)G.gh.remove();if(G)G.el.style.opacity="";G=null}
 document.addEventListener("pointerdown",e=>{if(!S.ed)return;const el=e.target.closest(".seat,#tray span");if(!el)return;
