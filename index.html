@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Plan de classe</title>
+<html lang="fr"><head><meta charset="utf-8"><title>Plan de classe</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%232563eb%22/%3E%3Cg fill=%22white%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%226%22/%3E%3Ccircle cx=%2232%22 cy=%2216%22 r=%226%22/%3E%3Ccircle cx=%2248%22 cy=%2216%22 r=%226%22/%3E%3Ccircle cx=%2216%22 cy=%2133%22 r=%226%22 transform=%22translate(0 -1)%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%226%22/%3E%3Ccircle cx=%2248%22 cy=%2232%22 r=%226%22/%3E%3Crect x=%229%22 y=%2224%22 width=%2214%22 height=%224%22 rx=%222%22/%3E%3Crect x=%2225%22 y=%2224%22 width=%2214%22 height=%224%22 rx=%222%22/%3E%3Crect x=%2241%22 y=%2224%22 width=%2214%22 height=%224%22 rx=%222%22/%3E%3Crect x=%229%22 y=%2240%22 width=%2214%22 height=%224%22 rx=%222%22/%3E%3Crect x=%2225%22 y=%2240%22 width=%2214%22 height=%224%22 rx=%222%22/%3E%3Crect x=%2241%22 y=%2240%22 width=%2214%22 height=%224%22 rx=%222%22/%3E%3Crect x=%228%22 y=%2252%22 width=%2248%22 height=%225%22 rx=%222%22 fill=%22%23fde68a%22/%3E%3C/g%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:#f3f4f6;color:#111}
@@ -7,10 +7,10 @@ header{position:sticky;top:0;z-index:5;background:#fff;padding:8px;border-bottom
 select,button,input{font:inherit;padding:6px 9px;border:1px solid #bbb;border-radius:8px;background:#fff}
 button.on{background:#2563eb;color:#fff;border-color:#2563eb}
 #msg{padding:4px 10px;font-size:13px;color:#b45309}
-#plan{display:flex;flex-wrap:wrap;gap:18px 26px;padding:12px;justify-content:center}
+#plan{display:flex;flex-wrap:nowrap;gap:18px 26px;padding:12px;overflow-x:auto;align-items:flex-end}#plan::before,#plan::after{content:"";margin:auto}
 .col{display:flex;flex-direction:column;gap:12px}
 .blk{display:grid;gap:3px}
-.seat{min-width:78px;height:62px;border:2px solid #222;border-radius:6px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2px;cursor:pointer;overflow:hidden}
+.seat{min-width:66px;height:62px;border:2px solid #222;border-radius:6px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2px;cursor:pointer;overflow:hidden}
 .seat b{font-size:16px;line-height:1.1;word-break:break-word}.seat small{font-size:11px;color:#444}
 body.edit .seat,body.edit #tray span{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#tray{min-height:44px}
 .seat.empty{border-color:#bbb;background:#fafafa}.seat.sel{outline:3px solid #2563eb}
@@ -22,7 +22,7 @@ body.edit .seat,body.edit #tray span{touch-action:none;cursor:grab;user-select:n
 #bil{position:fixed;inset:auto 0 0 0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0005;padding:14px;display:none;max-height:88vh;overflow:auto;z-index:10}#bil button,#bil select,#bil input{margin:4px 4px 4px 0}
 #print{display:none}
 .tb{display:none;text-align:center;background:#374151;color:#fff;margin:6px 12px;padding:4px;border-radius:6px;font-size:12px}
-body:not(.flip) #tb1,body.flip #tb2{display:block}body.flip .col{flex-direction:column-reverse}body.flip #plan{flex-wrap:wrap-reverse}.row u{cursor:pointer;text-decoration:none;padding:0 4px}
+body:not(.flip) #tb1,body.flip #tb2{display:block}body.flip .col{flex-direction:column-reverse}body:not(.flip) #plan{flex-direction:row-reverse}.row u{cursor:pointer;text-decoration:none;padding:0 4px}
 @media print{body>*:not(#print){display:none!important}#print{display:block}.pg{page-break-after:always}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:#fff}}
 #hist{font-size:13px;margin-top:10px}
 #grab{position:sticky;top:-12px;background:#fff;margin:-12px -12px 6px;padding:8px 12px;touch-action:none;cursor:grab;z-index:2}
@@ -51,7 +51,7 @@ body:not(.flip) #tb1,body.flip #tb2{display:block}body.flip .col{flex-direction:
 // >>> Mettre ici l'URL de déploiement Apps Script
 const API="https://script.google.com/macros/s/AKfycbwZlol76URK2oMktwInWM8ig9ERy38_yht9GUD6OTDTO-eNTDiJB4NJ9dSWTvOqfYPEuA/exec";
 // Plans : liste de colonnes ; chaque colonne = liste de blocs [colonnes, rangées]. Modifiable.
-const LAY={1:[[[2,2],[2,2]],[[2,2],[2,2],[2,1]]],2:[[[3,5]],[[4,5]]],3:[[[3,4]],[[4,4]],[[4,3]]]};
+const LAY={1:[[[2,2],[2,2]],[[2,1],[2,2],[2,2]]],2:[[[3,5]],[[4,5]]],3:[[[3,4]],[[4,4]],[[4,3]]]};
 let D={config:[],eleves:[],types:[],contraintes:[],edt:[],plans:[],log:[]},S={cl:"",plan:1,ed:false,mode:"remarque",sel:null,map:{}};
 const $=s=>document.querySelector(s),today=()=>new Date().toLocaleDateString("sv"),key=e=>e.Prenom+" "+e.Nom;
 const msg=t=>$("#msg").textContent=t||"";
@@ -73,7 +73,7 @@ function init(){[["Manque de travail",-1],["Autre",0]].forEach(([n,p])=>{if(!D.t
  let e=day.filter(x=>hh(x.Heure)<=h).pop();if(e&&hh(e.Fin)&&hh(e.Fin)<h)e=day.find(x=>hh(x.Heure)>h)||e;else if(!e)e=day[0];
  S.cl=e?e.Classe:cls[0];if(!cls.includes(S.cl))S.cl=cls[0];if(e)S.plan=+e.Plan||1;$("#cl").value=S.cl;openPlan()}
 function openPlan(){const p=D.plans.find(x=>x.Date==today()&&x.Classe==S.cl);
- if(p){S.plan=+p.Plan;S.map=JSON.parse(p.Data)}else gen(true);$("#pl").value=S.plan;draw()}
+ if(p){S.plan=+p.Plan;S.map=JSON.parse(p.Data);const ok=new Set(seats(S.plan).map(q=>q.id));Object.keys(S.map).forEach(k=>{if(!ok.has(k))delete S.map[k]})}else gen(true);$("#pl").value=S.plan;draw()}
 function find(n){n=String(n||"").trim().toLowerCase();if(!n)return null;const s=stu();const e=s.find(e=>key(e).toLowerCase()==n)||s.find(e=>e.Prenom.toLowerCase()==n);return e?key(e):null}
 function score(arr,SE){const pos={},at={};arr.forEach((s,i)=>{if(s){pos[key(s)]=SE[i];at[SE[i].k+"-"+SE[i].y+"-"+SE[i].x]=s}});
  const maxY=Math.max(...SE.map(s=>s.y));let sc=0;const o={a:$("#oa").checked,r:$("#os").checked};
@@ -93,7 +93,7 @@ const T=n=>D.types.find(t=>t.Nom==n)||{};
 function note(k){return 10+D.log.filter(l=>l.Classe==S.cl&&l.Eleve==k&&(l.Trimestre||1)==TR()&&T(l.Type).Categorie!="eval").reduce((a,l)=>a+Number(l.Points||0),0)}
 function rappels(){const prev=D.log.filter(l=>l.Classe==S.cl&&l.Date<today()).map(l=>l.Date).sort().pop(),r={};
  D.log.filter(l=>l.Classe==S.cl&&l.Date==prev&&T(l.Type).Rappel=="oui").forEach(l=>r[l.Eleve]=(r[l.Eleve]||"")+" "+l.Type);return r}
-const rowsOf=(a,c)=>{if(!S.flip)return a;const q=[];for(let i=0;i<a.length;i+=c)q.unshift(a.slice(i,i+c));return q.flat()};
+const rowsOf=(a,c)=>{const q=[];for(let i=0;i<a.length;i+=c)q.push(a.slice(i,i+c));return S.flip?q.reverse().flat():q.map(x=>x.reverse()).flat()};
 const trl=()=>"T"+TR()+(+cfg("TrimestreForce")>=1?" (forcé)":" (auto)");
 function draw(){$("#bb").textContent="📊 T"+TR();const SE=seats(S.plan),R=rappels(),placed=Object.values(S.map);let h="";
  LAY[S.plan].forEach((col,ci)=>{h+='<div class="col">';let k=SE.find(s=>s.k>=0).k;
