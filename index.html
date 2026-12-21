@@ -32,6 +32,7 @@ body:not(.flip) #tb1,body.flip #tb2{display:block}body.flip .col{flex-direction:
 .gp{background:#dcfce7;color:#166534}.gn{background:#fee2e2;color:#991b1b}.gz{background:#f3f4f6;color:#444}.ev{background:#dbeafe;color:#1e40af}
 .tb{padding:6px 4px;font-size:12px}.tb b{font-size:26px;letter-spacing:1px;margin-left:8px;vertical-align:middle}
 #az{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#fff;border-radius:12px;box-shadow:0 4px 24px #0006;padding:14px;display:none;z-index:11;flex-direction:column;gap:8px;min-width:250px}#az button{padding:10px}
+#lg{position:fixed;inset:0;background:#f3f4f6;display:none;align-items:center;justify-content:center;z-index:60}#lg div{background:#fff;padding:22px;border-radius:14px;box-shadow:0 4px 24px #0003;display:flex;flex-direction:column;gap:10px;min-width:260px}#lg p{margin:0;color:#b91c1c;min-height:1em}
 </style></head><body>
 <header>
 <select id="cl"></select>
@@ -50,7 +51,7 @@ body:not(.flip) #tb1,body.flip #tb2{display:block}body.flip .col{flex-direction:
 <p>Couleur de fond de la classe <b id="ccn"></b> : <input type="color" id="cc" onchange="setCfg('Couleur_'+S.cl,this.value);applyBg()"> <button onclick="setCfg('Couleur_'+S.cl,'');applyBg();$('#cc').value='#f3f4f6'">Par défaut</button></p>
 <p>Fermeture auto des remarques (secondes, 0 = jamais) : <input id="dl" type="number" min="0" style="width:70px" onchange="setCfg('DelaiFermeture',this.value)"></p>
 <p><button onclick="resetAll()" style="background:#fee2e2">Remettre tout à zéro (fin d'année)</button></p>
-<button onclick="$('#bil').style.display='none'" style="width:100%">Fermer</button><div style="text-align:center;color:#888;font-size:11px;margin-top:4px">Version de la page : v12</div></div><div id="az"><b>Placer par ordre alphabétique (noms)</b><small>Élèves placés de préférence devant. Le plan actuel sera remplacé.</small><button onclick="fillAlpha('col')">Colonne par colonne</button><button onclick="fillAlpha('row')">Ligne par ligne</button><button onclick="$('#az').style.display='none'">Annuler</button></div><div id="print"></div>
+<button onclick="$('#bil').style.display='none'" style="width:100%">Fermer</button><button onclick="logout()" style="width:100%">Se déconnecter</button><div style="text-align:center;color:#888;font-size:11px;margin-top:4px">Version de la page : v13</div></div><div id="az"><b>Placer par ordre alphabétique (noms)</b><small>Élèves placés de préférence devant. Le plan actuel sera remplacé.</small><button onclick="fillAlpha('col')">Colonne par colonne</button><button onclick="fillAlpha('row')">Ligne par ligne</button><button onclick="$('#az').style.display='none'">Annuler</button></div><div id="lg"><div><h3>Plan de classe</h3><p id="lm"></p><input id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key=='Enter')doLogin()"><button onclick="doLogin()">Entrer</button></div></div><div id="print"></div>
 <div id="sheet"><div id="grab"><i></i><h3 id="sn"></h3></div><input id="cm" placeholder="Commentaire (facultatif)" style="width:100%;margin-bottom:8px"><div id="btns"></div><div id="hist"></div><button onclick="closeS()" style="margin-top:10px;width:100%">Fermer</button></div>
 <script>
 // >>> Mettre ici l'URL de déploiement Apps Script
@@ -60,8 +61,19 @@ const LAY={1:[[[2,2],[2,2]],[[2,1],[2,2],[2,2]]],2:[[[3,5]],[[4,5]]],3:[[[3,4]],
 let D={config:[],eleves:[],types:[],contraintes:[],edt:[],plans:[],log:[]},S={cl:"",plan:1,ed:false,mode:"remarque",sel:null,map:{}};
 const $=s=>document.querySelector(s),today=()=>new Date().toLocaleDateString("sv"),key=e=>e.Prenom+" "+e.Nom;
 const msg=t=>$("#msg").textContent=t||"";
-const post=d=>fetch(API,{method:"POST",mode:"no-cors",body:JSON.stringify(d)}).catch(()=>msg("Envoi impossible (hors ligne ?)"));
-async function load(){try{const raw=await(await fetch(API+"?t="+Date.now())).json();D=Object.assign({config:[]},raw);if(!Array.isArray(raw.config))msg("⚠ Le script du Sheet n'envoie pas l'onglet Config : collez le dernier Code.gs et redéployez une nouvelle version.");localStorage.pdc=JSON.stringify(D)}catch(e){if(localStorage.pdc)D=Object.assign({config:[]},JSON.parse(localStorage.pdc));msg("Hors ligne : dernières données connues")}init()}
+const post=d=>fetch(API,{method:"POST",mode:"no-cors",body:JSON.stringify({...d,p:PW()})}).catch(()=>msg("Envoi impossible (hors ligne ?)"));
+const PW=()=>localStorage.pw||"",sessOK=()=>!PW()||(+localStorage.pwExp||0)>Date.now(),qs=()=>"?t="+Date.now()+"&p="+encodeURIComponent(PW());
+function showLogin(m){$("#lm").textContent=m||"";$("#lg").style.display="flex";$("#lp").focus()}
+function doLogin(){const v=$("#lp").value;if(!v)return;localStorage.pw=v;localStorage.pwTs=Date.now();localStorage.pwExp=Date.now()+4*36e5;S.tried=1;$("#lp").value="";$("#lg").style.display="none";load()}
+function logout(){localStorage.removeItem("pw");localStorage.removeItem("pdc");localStorage.removeItem("cfgL");S.tried=0;$("#bil").style.display="none";showLogin("Déconnecté.")}
+async function load(){if(!sessOK())return showLogin("Session expirée : saisissez à nouveau le mot de passe.");
+ try{const raw=await(await fetch(API+qs())).json();
+  if(raw.auth===false){localStorage.removeItem("pdc");return showLogin(S.tried?"Mot de passe incorrect.":"Mot de passe requis.")}
+  D=Object.assign({config:[]},raw);if(!Array.isArray(raw.config))msg("⚠ Le script du Sheet n'envoie pas l'onglet Config : collez le dernier Code.gs et redéployez une nouvelle version.");
+  if(PW()&&localStorage.pwTs)localStorage.pwExp=(+localStorage.pwTs)+(+cfg("DureeSession")||4)*36e5;
+  $("#lg").style.display="none";localStorage.pdc=JSON.stringify(D)}
+ catch(e){if(localStorage.pdc)D=Object.assign({config:[]},JSON.parse(localStorage.pdc));msg("Hors ligne : dernières données connues")}init()}
+setInterval(()=>{if(!sessOK())showLogin("Session expirée : saisissez à nouveau le mot de passe.")},30000);
 const LC=()=>{try{return JSON.parse(localStorage.cfgL||"{}")}catch(e){return{}}},cfg=k=>{const l=LC();if(k in l)return l[k];const c=(D.config||[]).find(x=>x.Cle==k);return c?c.Valeur:null},ord=(m,d)=>(m>=8?m-8:m+4)*31+d;
 function pmd(v,def){v=String(v||def);let m=v.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return ord(+m[2],+m[3]);m=v.match(/(\d{1,2})\D+(\d{1,2})/);return m?ord(+m[2],+m[1]):pmd(def,def)}
 const dmd=(v,def)=>{v=String(v||def);const m=v.match(/\d{4}-(\d{2})-(\d{2})/);return m?m[2]+"/"+m[1]:v};
@@ -69,7 +81,7 @@ const autoT=()=>{const n=new Date(),o=ord(n.getMonth()+1,n.getDate());return o<=
 const TR=()=>{const f=+cfg("TrimestreForce");return f>=1&&f<=3?f:autoT()};
 const hh=x=>{const m=String(x||"").match(/(\d+)[:h](\d+)/);return m?m[1].padStart(2,"0")+":"+m[2]:""};
 function setCfg(k,v){const c=D.config.find(x=>x.Cle==k);c?c.Valeur=v:D.config.push({Cle:k,Valeur:v});localStorage.pdc=JSON.stringify(D);const l=LC();l[k]=v;localStorage.cfgL=JSON.stringify(l);post({action:"config",key:k,value:v});verify(k,v)}
-function verify(k,v){setTimeout(async()=>{try{const j=await(await fetch(API+"?t="+Date.now())).json(),c=(j.config||[]).find(x=>x.Cle==k);
+function verify(k,v){setTimeout(async()=>{try{const j=await(await fetch(API+qs())).json(),c=(j.config||[]).find(x=>x.Cle==k);
  if(c&&(String(c.Valeur)==String(v)||/^T[12]Fin$/.test(k))){const l=LC();delete l[k];localStorage.cfgL=JSON.stringify(l);msg("✔ Réglage enregistré dans le Sheet");setTimeout(()=>msg(""),2500)}else msg("⚠ Réglage gardé sur cet appareil seulement : le Sheet ne l'a pas enregistré. Redéployez Code.gs (nouvelle version). [Config lue : "+JSON.stringify(j.config===undefined?"absente":(j.config||[]).slice(0,3)).slice(0,160)+"]")}catch(e){msg("⚠ Impossible de relire le Sheet pour vérifier le réglage.")}},3000)}
 const stu=()=>D.eleves.filter(e=>e.Classe==S.cl);
 function seats(p){const o=[];let k=0;LAY[p].forEach((col,ci)=>{let y=0;col.forEach(([c,r])=>{for(let j=0;j<r;j++)for(let i=0;i<c;i++)o.push({id:k+"-"+j+"-"+i,k,x:i,y:y+j,c,ci});k++;y+=r})});return o}
