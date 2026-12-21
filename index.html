@@ -62,13 +62,15 @@ const $=s=>document.querySelector(s),today=()=>new Date().toLocaleDateString("sv
 const msg=t=>$("#msg").textContent=t||"";
 const post=d=>fetch(API,{method:"POST",mode:"no-cors",body:JSON.stringify(d)}).catch(()=>msg("Envoi impossible (hors ligne ?)"));
 async function load(){try{D=Object.assign({config:[]},await(await fetch(API)).json());localStorage.pdc=JSON.stringify(D)}catch(e){if(localStorage.pdc)D=Object.assign({config:[]},JSON.parse(localStorage.pdc));msg("Hors ligne : dernières données connues")}init()}
-const cfg=k=>{const c=(D.config||[]).find(x=>x.Cle==k);return c?c.Valeur:null},ord=(m,d)=>(m>=8?m-8:m+4)*31+d;
+const LC=()=>{try{return JSON.parse(localStorage.cfgL||"{}")}catch(e){return{}}},cfg=k=>{const l=LC();if(k in l)return l[k];const c=(D.config||[]).find(x=>x.Cle==k);return c?c.Valeur:null},ord=(m,d)=>(m>=8?m-8:m+4)*31+d;
 function pmd(v,def){v=String(v||def);let m=v.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return ord(+m[2],+m[3]);m=v.match(/(\d{1,2})\D+(\d{1,2})/);return m?ord(+m[2],+m[1]):pmd(def,def)}
 const dmd=(v,def)=>{v=String(v||def);const m=v.match(/\d{4}-(\d{2})-(\d{2})/);return m?m[2]+"/"+m[1]:v};
 const autoT=()=>{const n=new Date(),o=ord(n.getMonth()+1,n.getDate());return o<=pmd(cfg("T1Fin"),"25/11")?1:o<=pmd(cfg("T2Fin"),"03/03")?2:3};
 const TR=()=>{const f=+cfg("TrimestreForce");return f>=1&&f<=3?f:autoT()};
 const hh=x=>{const m=String(x||"").match(/(\d+)[:h](\d+)/);return m?m[1].padStart(2,"0")+":"+m[2]:""};
-function setCfg(k,v){const c=D.config.find(x=>x.Cle==k);c?c.Valeur=v:D.config.push({Cle:k,Valeur:v});localStorage.pdc=JSON.stringify(D);post({action:"config",key:k,value:v})}
+function setCfg(k,v){const c=D.config.find(x=>x.Cle==k);c?c.Valeur=v:D.config.push({Cle:k,Valeur:v});localStorage.pdc=JSON.stringify(D);const l=LC();l[k]=v;localStorage.cfgL=JSON.stringify(l);post({action:"config",key:k,value:v});verify(k,v)}
+function verify(k,v){setTimeout(async()=>{try{const j=await(await fetch(API)).json(),c=(j.config||[]).find(x=>x.Cle==k);
+ if(c&&(String(c.Valeur)==String(v)||/^T[12]Fin$/.test(k))){const l=LC();delete l[k];localStorage.cfgL=JSON.stringify(l)}else msg("⚠ Réglage gardé sur cet appareil seulement : le Sheet ne l'a pas enregistré. Redéployez Code.gs (nouvelle version).")}catch(e){}},3000)}
 const stu=()=>D.eleves.filter(e=>e.Classe==S.cl);
 function seats(p){const o=[];let k=0;LAY[p].forEach((col,ci)=>{let y=0;col.forEach(([c,r])=>{for(let j=0;j<r;j++)for(let i=0;i<c;i++)o.push({id:k+"-"+j+"-"+i,k,x:i,y:y+j,c,ci});k++;y+=r})});return o}
 function init(){refreshPN();[["Manque de travail",-1],["Autre",0]].forEach(([n,p])=>{if(!D.types.some(t=>t.Nom==n))D.types.push({Nom:n,Points:p,Categorie:"remarque",Rappel:"non"})});
