@@ -19,6 +19,9 @@ body.edit .seat,body.edit #tray span{touch-action:none;cursor:grab;user-select:n
 #sheet{position:fixed;inset:auto 0 0 0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0005;padding:12px;display:none;max-height:88vh;overflow:auto;z-index:9}
 #sheet h3{margin:0 0 8px}#btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
 #btns button{padding:12px 6px}.pos{background:#dcfce7}.neg{background:#fee2e2}.ev{background:#dbeafe}
+#bil{position:fixed;inset:auto 0 0 0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0005;padding:14px;display:none;max-height:88vh;overflow:auto;z-index:10}#bil button,#bil select,#bil input{margin:4px 4px 4px 0}
+#print{display:none}.row u{cursor:pointer;text-decoration:none;padding:0 4px}
+@media print{body>*:not(#print){display:none!important}#print{display:block}.pg{page-break-after:always}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:#fff}}
 #hist{font-size:13px;margin-top:10px}
 #grab{position:sticky;top:-12px;background:#fff;margin:-12px -12px 6px;padding:8px 12px;touch-action:none;cursor:grab;z-index:2}
 #grab i{display:block;width:44px;height:5px;border-radius:3px;background:#bbb;margin:0 auto 8px}#grab h3{margin:0}
@@ -29,27 +32,44 @@ body.edit .seat,body.edit #tray span{touch-action:none;cursor:grab;user-select:n
 <header>
 <select id="cl"></select>
 <select id="pl"><option value="1">Plan 1 (îlots)</option><option value="2">Plan 2</option><option value="3">Plan 3</option></select>
-<button id="mode">Remarques</button><button id="ed">Placer</button><button id="rnd">🎲</button>
+<button id="mode">Remarques</button><button id="ed">Placer</button><button id="rnd">🎲</button><button id="bb">📊</button>
 <label><input type="checkbox" id="oa" checked> F/G</label><label><input type="checkbox" id="os" checked> règles</label>
 </header><div id="msg"></div><div id="plan"></div><div id="tray"></div>
+<div id="bil"><h3>Bilans et trimestres</h3><div>Trimestre en cours : <b id="trc"></b></div>
+<p><select id="bp"><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="all">Année</option></select>
+<select id="bs"><option value="c">Classe actuelle</option><option value="a">Toutes les classes</option></select></p>
+<p><button onclick="csv()">Tableur (CSV)</button><button onclick="pdf()">PDF (imprimer)</button></p><hr>
+<p>Trimestre : <select id="tf" onchange="setCfg('TrimestreForce',this.value=='auto'?'':this.value);$('#trc').textContent=trl();draw()"><option value="auto">Automatique (selon la date)</option><option value="1">Forcer T1</option><option value="2">Forcer T2</option><option value="3">Forcer T3</option></select></p>
+<p>Fin du T1 <input id="t1" style="width:70px" placeholder="JJ/MM" onchange="setCfg('T1Fin',this.value);$('#trc').textContent=trl();draw()"> Fin du T2 <input id="t2" style="width:70px" placeholder="JJ/MM" onchange="setCfg('T2Fin',this.value);$('#trc').textContent=trl();draw()"></p>
+<p>Fermeture auto des remarques (secondes, 0 = jamais) : <input id="dl" type="number" min="0" style="width:70px" onchange="setCfg('DelaiFermeture',this.value)"></p>
+<p><button onclick="resetAll()" style="background:#fee2e2">Remettre tout à zéro (fin d'année)</button></p>
+<button onclick="$('#bil').style.display='none'" style="width:100%">Fermer</button></div><div id="print"></div>
 <div id="sheet"><div id="grab"><i></i><h3 id="sn"></h3></div><input id="cm" placeholder="Commentaire (facultatif)" style="width:100%;margin-bottom:8px"><div id="btns"></div><div id="hist"></div><button onclick="closeS()" style="margin-top:10px;width:100%">Fermer</button></div>
 <script>
 // >>> Mettre ici l'URL de déploiement Apps Script
 const API="https://script.google.com/macros/s/AKfycbwZlol76URK2oMktwInWM8ig9ERy38_yht9GUD6OTDTO-eNTDiJB4NJ9dSWTvOqfYPEuA/exec";
 // Plans : liste de colonnes ; chaque colonne = liste de blocs [colonnes, rangées]. Modifiable.
 const LAY={1:[[[2,2],[2,2]],[[2,2],[2,2],[2,1]]],2:[[[3,5]],[[4,5]]],3:[[[3,4]],[[4,4]],[[4,3]]]};
-let D={eleves:[],types:[],contraintes:[],edt:[],plans:[],log:[]},S={cl:"",plan:1,ed:false,mode:"remarque",sel:null,map:{}};
+let D={config:[],eleves:[],types:[],contraintes:[],edt:[],plans:[],log:[]},S={cl:"",plan:1,ed:false,mode:"remarque",sel:null,map:{}};
 const $=s=>document.querySelector(s),today=()=>new Date().toLocaleDateString("sv"),key=e=>e.Prenom+" "+e.Nom;
 const msg=t=>$("#msg").textContent=t||"";
 const post=d=>fetch(API,{method:"POST",mode:"no-cors",body:JSON.stringify(d)}).catch(()=>msg("Envoi impossible (hors ligne ?)"));
-async function load(){try{D=await(await fetch(API)).json();localStorage.pdc=JSON.stringify(D)}catch(e){if(localStorage.pdc)D=JSON.parse(localStorage.pdc);msg("Hors ligne : dernières données connues")}init()}
+async function load(){try{D=Object.assign({config:[]},await(await fetch(API)).json());localStorage.pdc=JSON.stringify(D)}catch(e){if(localStorage.pdc)D=Object.assign({config:[]},JSON.parse(localStorage.pdc));msg("Hors ligne : dernières données connues")}init()}
+const cfg=k=>{const c=(D.config||[]).find(x=>x.Cle==k);return c?c.Valeur:null},ord=(m,d)=>(m>=8?m-8:m+4)*31+d;
+function pmd(v,def){v=String(v||def);let m=v.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return ord(+m[2],+m[3]);m=v.match(/(\d{1,2})\D+(\d{1,2})/);return m?ord(+m[2],+m[1]):pmd(def,def)}
+const dmd=(v,def)=>{v=String(v||def);const m=v.match(/\d{4}-(\d{2})-(\d{2})/);return m?m[2]+"/"+m[1]:v};
+const autoT=()=>{const n=new Date(),o=ord(n.getMonth()+1,n.getDate());return o<=pmd(cfg("T1Fin"),"25/11")?1:o<=pmd(cfg("T2Fin"),"03/03")?2:3};
+const TR=()=>{const f=+cfg("TrimestreForce");return f>=1&&f<=3?f:autoT()};
+const hh=x=>{const m=String(x||"").match(/(\d+)[:h](\d+)/);return m?m[1].padStart(2,"0")+":"+m[2]:""};
+function setCfg(k,v){const c=D.config.find(x=>x.Cle==k);c?c.Valeur=v:D.config.push({Cle:k,Valeur:v});localStorage.pdc=JSON.stringify(D);post({action:"config",key:k,value:v})}
 const stu=()=>D.eleves.filter(e=>e.Classe==S.cl);
 function seats(p){const o=[];let k=0;LAY[p].forEach(col=>{let y=0;col.forEach(([c,r])=>{for(let j=0;j<r;j++)for(let i=0;i<c;i++)o.push({id:k+"-"+j+"-"+i,k,x:i,y:y+j,c});k++;y+=r})});return o}
 function init(){
  const cls=[...new Set(D.eleves.map(e=>e.Classe))];$("#cl").innerHTML=cls.map(c=>`<option>${c}</option>`).join("");
  const j=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][new Date().getDay()],h=new Date().toTimeString().slice(0,5);
- const e=D.edt.filter(x=>String(x.Jour).toLowerCase()==j&&String(x.Heure)<=h).pop()||D.edt.find(x=>String(x.Jour).toLowerCase()==j);
- S.cl=e?e.Classe:cls[0];if(e)S.plan=+e.Plan||1;$("#cl").value=S.cl;openPlan()}
+ const day=D.edt.filter(x=>String(x.Jour).toLowerCase()==j).sort((a,b)=>hh(a.Heure)<hh(b.Heure)?-1:1);
+ let e=day.filter(x=>hh(x.Heure)<=h).pop();if(e&&hh(e.Fin)&&hh(e.Fin)<h)e=day.find(x=>hh(x.Heure)>h)||e;else if(!e)e=day[0];
+ S.cl=e?e.Classe:cls[0];if(!cls.includes(S.cl))S.cl=cls[0];if(e)S.plan=+e.Plan||1;$("#cl").value=S.cl;openPlan()}
 function openPlan(){const p=D.plans.find(x=>x.Date==today()&&x.Classe==S.cl);
  if(p){S.plan=+p.Plan;S.map=JSON.parse(p.Data)}else gen(true);$("#pl").value=S.plan;draw()}
 function find(n){n=String(n||"").trim().toLowerCase();if(!n)return null;const s=stu();const e=s.find(e=>key(e).toLowerCase()==n)||s.find(e=>e.Prenom.toLowerCase()==n);return e?key(e):null}
@@ -68,10 +88,11 @@ function gen(silent){S.plan=+$("#pl").value||S.plan;const SE=seats(S.plan);let b
  S.map={};best.forEach((s,i)=>{if(s)S.map[SE[i].id]=key(s)});save();if(!silent)draw();if(bs>0)msg("Plan généré avec "+bs+" contrainte(s) non respectée(s)");else if(!silent)msg("")}
 function save(){post({action:"plan",date:today(),classe:S.cl,plan:S.plan,data:JSON.stringify(S.map)});const i=D.plans.findIndex(x=>x.Date==today()&&x.Classe==S.cl);const r={Date:today(),Classe:S.cl,Plan:S.plan,Data:JSON.stringify(S.map)};i<0?D.plans.push(r):D.plans[i]=r}
 const T=n=>D.types.find(t=>t.Nom==n)||{};
-function note(k){return 10+D.log.filter(l=>l.Classe==S.cl&&l.Eleve==k&&T(l.Type).Categorie!="eval").reduce((a,l)=>a+Number(l.Points||0),0)}
+function note(k){return 10+D.log.filter(l=>l.Classe==S.cl&&l.Eleve==k&&(l.Trimestre||1)==TR()&&T(l.Type).Categorie!="eval").reduce((a,l)=>a+Number(l.Points||0),0)}
 function rappels(){const prev=D.log.filter(l=>l.Classe==S.cl&&l.Date<today()).map(l=>l.Date).sort().pop(),r={};
  D.log.filter(l=>l.Classe==S.cl&&l.Date==prev&&T(l.Type).Rappel=="oui").forEach(l=>r[l.Eleve]=(r[l.Eleve]||"")+" "+l.Type);return r}
-function draw(){const SE=seats(S.plan),R=rappels(),placed=Object.values(S.map);let h="";
+const trl=()=>"T"+TR()+(+cfg("TrimestreForce")>=1?" (forcé)":" (auto)");
+function draw(){$("#bb").textContent="📊 T"+TR();const SE=seats(S.plan),R=rappels(),placed=Object.values(S.map);let h="";
  LAY[S.plan].forEach((col,ci)=>{h+='<div class="col">';let k=SE.find(s=>s.k>=0).k;
   col.forEach(()=>{});h+="</div>"});
  // rendu par blocs
@@ -91,18 +112,37 @@ function tap(id){if(Date.now()-(window._nc||0)<300)return;
  S.sel=null;save();draw()}
 function openS(n){S.cur=n;$("#sn").textContent=n+"  (note "+note(n)+")";$("#cm").value="";
  $("#btns").innerHTML=D.types.filter(t=>t.Categorie==S.mode).map(t=>`<button class="${S.mode=="eval"?"ev":t.Points>0?"pos":t.Points<0?"neg":""}" onclick="add('${t.Nom.replace(/'/g,"\\'")}')">${t.Nom} ${t.Points?(t.Points>0?"+":"")+t.Points:""}</button>`).join("");
- const L=D.log.filter(l=>l.Classe==S.cl&&l.Eleve==n).reverse(),cnt={};L.forEach(l=>cnt[l.Type]=(cnt[l.Type]||0)+1);
+ const L=D.log.filter(l=>l.Classe==S.cl&&l.Eleve==n&&(l.Trimestre||1)==TR()).reverse(),cnt={};L.forEach(l=>cnt[l.Type]=(cnt[l.Type]||0)+1);
  const cl=l=>T(l.Type).Categorie=="eval"?"ev":l.Points>0?"gp":l.Points<0?"gn":"gz",dt=d=>String(d).slice(8,10)+"/"+String(d).slice(5,7);
- $("#hist").innerHTML="<b>Récapitulatif</b> ("+L.length+" remarque"+(L.length>1?"s":"")+")"+(L.length?`<div class="sum">${Object.entries(cnt).map(([t,c])=>`<span class="${cl({Type:t,Points:T(t).Points})}">${t} ×${c}</span>`).join("")}</div>`+L.map(l=>`<div class="row ${cl(l)}"><span>${dt(l.Date)}</span><b>${l.Type}</b><span>${l.Points>0?"+":""}${l.Points||""}</span><i>${l.Commentaire||""}</i></div>`).join(""):"<br><i>Aucune remarque pour l'instant</i>");
- $("#sheet").scrollTop=0;$("#sheet").style.display="block"}
-function closeS(){$("#sheet").style.display="none";$("#sheet").style.transform=""}
-function add(t){const d={action:"log",date:today(),classe:S.cl,eleve:S.cur,type:t,points:Number(T(t).Points||0),comment:$("#cm").value};
- post(d);D.log.push({Date:d.date,Classe:d.classe,Eleve:d.eleve,Type:t,Points:d.points,Commentaire:d.comment});localStorage.pdc=JSON.stringify(D);closeS();draw()}
-$("#cl").onchange=e=>{S.cl=e.target.value;openPlan()};
+ $("#hist").innerHTML="<b>Récapitulatif T"+TR()+"</b> ("+L.length+" remarque"+(L.length>1?"s":"")+")"+(L.length?`<div class="sum">${Object.entries(cnt).map(([t,c])=>`<span class="${cl({Type:t,Points:T(t).Points})}">${t} ×${c}</span>`).join("")}</div>`+L.map(l=>`<div class="row ${cl(l)}"><span>${dt(l.Date)}</span><b>${l.Type}</b><span>${l.Points>0?"+":""}${l.Points||""}</span><i>${l.Commentaire||""}</i>${l.Id?`<u onclick="del('${l.Id}')">✕</u>`:""}</div>`).join(""):"<br><i>Aucune remarque pour l'instant</i>");
+ $("#sheet").scrollTop=0;$("#sheet").style.display="block";arm();$("#sheet").style.display="block"}
+let tm;function arm(){clearTimeout(tm);const v=cfg("DelaiFermeture"),d=v===null||v===""?20:+v;if(d>0&&$("#sheet").style.display=="block")tm=setTimeout(closeS,d*1000)}
+["pointerdown","keydown","scroll","input"].forEach(ev=>$("#sheet").addEventListener(ev,arm,true));
+function del(id){if(!confirm("Supprimer cette remarque ?"))return;D.log=D.log.filter(l=>l.Id!=id);post({action:"del",id});localStorage.pdc=JSON.stringify(D);const st=$("#sheet").scrollTop;openS(S.cur);$("#sheet").scrollTop=st;draw()}
+function closeS(){clearTimeout(tm);$("#sheet").style.display="none";$("#sheet").style.transform=""}
+function add(t){const d={action:"log",date:today(),classe:S.cl,eleve:S.cur,type:t,points:Number(T(t).Points||0),comment:$("#cm").value,trimestre:TR(),id:Date.now().toString(36)+Math.random().toString(36).slice(2,5)};
+ post(d);D.log.push({Date:d.date,Classe:d.classe,Eleve:d.eleve,Type:t,Points:d.points,Commentaire:d.comment,Trimestre:d.trimestre,Id:d.id});localStorage.pdc=JSON.stringify(D);closeS();draw()}
+$("#cl").onchange=e=>{S.manual=1;S.cl=e.target.value;openPlan()};
 $("#pl").onchange=()=>{S.plan=+$("#pl").value;gen()};
 $("#rnd").onclick=()=>gen();
 $("#ed").onclick=e=>{S.ed=!S.ed;S.sel=null;e.target.classList.toggle("on",S.ed);document.body.classList.toggle("edit",S.ed);e.target.textContent=S.ed?"Terminer":"Placer"};
 $("#mode").onclick=e=>{S.mode=S.mode=="remarque"?"eval":"remarque";e.target.textContent=S.mode=="eval"?"Éval TP":"Remarques"};
+const clr=l=>T(l.Type).Categorie=="eval"?"ev":l.Points>0?"gp":l.Points<0?"gn":"gz",dtf=d=>String(d).slice(8,10)+"/"+String(d).slice(5,7);
+function stats(c,e,per){const all=D.log.filter(l=>l.Classe==c&&l.Eleve==key(e));
+ if(per=="all"){const ss=[1,2,3].map(t=>stats(c,e,t)).filter(x=>x.L.length);return{L:all,note:ss.length?Math.round(ss.reduce((a,x)=>a+x.note,0)/ss.length*10)/10:10,pos:ss.reduce((a,x)=>a+x.pos,0),neg:ss.reduce((a,x)=>a+x.neg,0)}}
+ const L=all.filter(l=>(l.Trimestre||1)==per),R=L.filter(l=>T(l.Type).Categorie!="eval");
+ return{L,note:10+R.reduce((a,l)=>a+Number(l.Points||0),0),pos:R.reduce((a,l)=>a+Math.max(0,l.Points),0),neg:R.reduce((a,l)=>a+Math.min(0,l.Points),0)}}
+const bcls=()=>$("#bs").value=="a"?[...new Set(D.eleves.map(e=>e.Classe))]:[S.cl],pupils=c=>D.eleves.filter(e=>e.Classe==c).sort((a,b)=>String(a.Nom).localeCompare(b.Nom));
+function csv(){const per=$("#bp").value,ty=D.types.map(t=>t.Nom),rw=[["Classe","Nom","Prénom","Note /10","Points +","Points −",...ty]];
+ bcls().forEach(c=>pupils(c).forEach(e=>{const s=stats(c,e,per);rw.push([c,e.Nom,e.Prenom,String(s.note).replace(".",","),s.pos,s.neg,...ty.map(t=>s.L.filter(l=>l.Type==t).length)])}));
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rw.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n")],{type:"text/csv"}));a.download="bilans_"+(per=="all"?"annee":"T"+per)+".csv";a.click()}
+function pdf(){const per=$("#bp").value;$("#print").innerHTML=bcls().map(c=>pupils(c).map(e=>{const s=stats(c,e,per);
+ return `<section class="pg"><h2>${e.Prenom} ${e.Nom}</h2><p>Classe ${c} · ${per=="all"?"Année":"Trimestre "+per}</p><p>Note de comportement : <b>${s.note}/10</b> (<span class="gp">+${s.pos}</span> / <span class="gn">${s.neg}</span>)</p>`+
+ (s.L.map(l=>`<div class="row ${clr(l)}"><span>${dtf(l.Date)}</span><b>${l.Type}</b><span>${l.Points>0?"+":""}${l.Points||""}</span><i>${l.Commentaire||""}</i></div>`).join("")||"<i>Aucune remarque</i>")+"</section>"}).join("")).join("");window.print()}
+function resetAll(){if(prompt("Cela efface toutes les remarques et tous les plans. Exportez d'abord les bilans. Tapez ZERO pour confirmer")!=="ZERO")return;
+ D.log=[];D.plans=[];setCfg("Trimestre",1);post({action:"reset"});$("#bil").style.display="none";openPlan()}
+$("#bb").onclick=()=>{$("#trc").textContent=trl();$("#tf").value=+cfg("TrimestreForce")>=1?cfg("TrimestreForce"):"auto";$("#t1").value=dmd(cfg("T1Fin"),"25/11");$("#t2").value=dmd(cfg("T2Fin"),"03/03");$("#bp").value=TR();const v=cfg("DelaiFermeture");$("#dl").value=v===null||v===""?20:v;$("#bil").style.display="block"};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!S.manual&&!S.ed)load()});
 (()=>{let y0=null;const sh=$("#sheet"),g=$("#grab");
  g.addEventListener("pointerdown",e=>{y0=e.clientY;sh.style.transition="none";g.setPointerCapture(e.pointerId)});
  g.addEventListener("pointermove",e=>{if(y0!=null)sh.style.transform="translateY("+Math.max(0,e.clientY-y0)+"px)"});
