@@ -64,7 +64,7 @@ const hh=x=>{const m=String(x||"").match(/(\d+)[:h](\d+)/);return m?m[1].padStar
 function setCfg(k,v){const c=D.config.find(x=>x.Cle==k);c?c.Valeur=v:D.config.push({Cle:k,Valeur:v});localStorage.pdc=JSON.stringify(D);post({action:"config",key:k,value:v})}
 const stu=()=>D.eleves.filter(e=>e.Classe==S.cl);
 function seats(p){const o=[];let k=0;LAY[p].forEach(col=>{let y=0;col.forEach(([c,r])=>{for(let j=0;j<r;j++)for(let i=0;i<c;i++)o.push({id:k+"-"+j+"-"+i,k,x:i,y:y+j,c});k++;y+=r})});return o}
-function init(){
+function init(){if(!D.types.some(t=>t.Nom=="Autre"))D.types.push({Nom:"Autre",Points:0,Categorie:"remarque",Rappel:"non"});
  const cls=[...new Set(D.eleves.map(e=>e.Classe))];$("#cl").innerHTML=cls.map(c=>`<option>${c}</option>`).join("");
  const j=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][new Date().getDay()],h=new Date().toTimeString().slice(0,5);
  const day=D.edt.filter(x=>String(x.Jour).toLowerCase()==j).sort((a,b)=>hh(a.Heure)<hh(b.Heure)?-1:1);
@@ -120,7 +120,7 @@ let tm;function arm(){clearTimeout(tm);const v=cfg("DelaiFermeture"),d=v===null|
 ["pointerdown","keydown","scroll","input"].forEach(ev=>$("#sheet").addEventListener(ev,arm,true));
 function del(id){if(!confirm("Supprimer cette remarque ?"))return;D.log=D.log.filter(l=>l.Id!=id);post({action:"del",id});localStorage.pdc=JSON.stringify(D);const st=$("#sheet").scrollTop;openS(S.cur);$("#sheet").scrollTop=st;draw()}
 function closeS(){clearTimeout(tm);$("#sheet").style.display="none";$("#sheet").style.transform=""}
-function add(t){const d={action:"log",date:today(),classe:S.cl,eleve:S.cur,type:t,points:Number(T(t).Points||0),comment:$("#cm").value,trimestre:TR(),id:Date.now().toString(36)+Math.random().toString(36).slice(2,5)};
+function add(t){if(t=="Autre"&&!$("#cm").value.trim()){$("#cm").focus();$("#cm").placeholder="Écrivez la remarque, puis touchez Autre";return}const d={action:"log",date:today(),classe:S.cl,eleve:S.cur,type:t,points:Number(T(t).Points||0),comment:$("#cm").value,trimestre:TR(),id:Date.now().toString(36)+Math.random().toString(36).slice(2,5)};
  post(d);D.log.push({Date:d.date,Classe:d.classe,Eleve:d.eleve,Type:t,Points:d.points,Commentaire:d.comment,Trimestre:d.trimestre,Id:d.id});localStorage.pdc=JSON.stringify(D);closeS();draw()}
 $("#cl").onchange=e=>{S.manual=1;S.cl=e.target.value;openPlan()};
 $("#pl").onchange=()=>{S.plan=+$("#pl").value;gen()};
