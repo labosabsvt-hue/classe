@@ -36,6 +36,11 @@ body:not(.flip) #tb1,body.flip #tb2{display:block}body.flip .col{flex-direction:
 header select,header button{font-size:17px;padding:10px 14px;min-height:44px}header label{font-size:15px;display:flex;align-items:center;gap:5px}header input[type=checkbox]{width:22px;height:22px;padding:0}
 @media(max-width:600px){header{gap:8px}header select,header button{font-size:19px;padding:11px 16px;min-height:50px}header label{font-size:17px}}
 .sc{background:#1f2937;color:#fff;border-radius:8px;padding:0 7px;font-weight:700}.pp{color:#166534;font-weight:700}.mm{color:#991b1b;font-weight:700}
+header{gap:10px 9px;padding-bottom:12px}
+header select,header button{background:linear-gradient(#f8fbff,#dbeafe);border:1px solid #7fb0f0;color:#1e3a8a;font-weight:800;box-shadow:0 3px 0 #93c5fd,0 5px 7px #0003}
+header button:active{transform:translateY(2px);box-shadow:0 1px 0 #93c5fd,0 2px 3px #0003}
+header button.on{background:linear-gradient(#3b82f6,#1d4ed8);color:#fff;border-color:#1e40af;box-shadow:0 3px 0 #1e3a8a,0 5px 7px #0004}
+header label{font-weight:700;color:#1e3a8a}
 </style></head><body>
 <header>
 <select id="cl"></select>
@@ -54,7 +59,7 @@ header select,header button{font-size:17px;padding:10px 14px;min-height:44px}hea
 <p>Couleur de fond de la classe <b id="ccn"></b> : <input type="color" id="cc" onchange="setCfg('Couleur_'+S.cl,this.value);applyBg()"> <button onclick="setCfg('Couleur_'+S.cl,'');applyBg();$('#cc').value='#f3f4f6'">Par défaut</button></p>
 <p>Fermeture auto des remarques (secondes, 0 = jamais) : <input id="dl" type="number" min="0" style="width:70px" onchange="setCfg('DelaiFermeture',this.value)"></p>
 <p><button onclick="resetAll()" style="background:#fee2e2">Remettre tout à zéro (fin d'année)</button></p>
-<button onclick="$('#bil').style.display='none'" style="width:100%">Fermer</button><button onclick="logout()" style="width:100%">Se déconnecter</button><div style="text-align:center;color:#888;font-size:11px;margin-top:4px">Version de la page : v14</div></div><div id="az"><b>Placer par ordre alphabétique (noms)</b><small>Élèves placés de préférence devant. Le plan actuel sera remplacé.</small><button onclick="fillAlpha('col')">Colonne par colonne</button><button onclick="fillAlpha('row')">Ligne par ligne</button><button onclick="$('#az').style.display='none'">Annuler</button></div><div id="lg"><div><h3>Plan de classe</h3><p id="lm"></p><input id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key=='Enter')doLogin()"><button onclick="doLogin()">Entrer</button></div></div><div id="print"></div>
+<button onclick="$('#bil').style.display='none'" style="width:100%">Fermer</button><button onclick="logout()" style="width:100%">Se déconnecter</button><div style="text-align:center;color:#888;font-size:11px;margin-top:4px">Version de la page : v15</div></div><div id="az"><b>Placer par ordre alphabétique (noms)</b><small>Élèves placés de préférence devant. Le plan actuel sera remplacé.</small><button onclick="fillAlpha('col')">Colonne par colonne</button><button onclick="fillAlpha('row')">Ligne par ligne</button><button onclick="$('#az').style.display='none'">Annuler</button></div><div id="lg"><div><h3>Plan de classe</h3><p id="lm"></p><input id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key=='Enter')doLogin()"><button onclick="doLogin()">Entrer</button></div></div><div id="print"></div>
 <div id="sheet"><div id="grab"><i></i><h3 id="sn"></h3></div><input id="cm" placeholder="Commentaire (facultatif)" style="width:100%;margin-bottom:8px"><div id="btns"></div><div id="hist"></div><button onclick="closeS()" style="margin-top:10px;width:100%">Fermer</button></div>
 <script>
 // >>> Mettre ici l'URL de déploiement Apps Script
@@ -127,7 +132,7 @@ function fit(){const L=LAY[S.plan],W=($("#plan").clientWidth||innerWidth)-24,gc=
  st.setProperty("--sw",w+"px");st.setProperty("--sh",Math.round(Math.max(60,Math.min(92,w*.95)))+"px");st.setProperty("--fs",Math.max(13,Math.min(21,Math.round(w*.3)))+"px");st.columnGap=gc+"px"}
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!G)draw()},150)});
 const trl=()=>"T"+TR()+(+cfg("TrimestreForce")>=1?" (forcé)":" (auto)");
-function draw(){$("#bb").textContent="📊 T"+TR();applyBg();fit();$("#tb1").innerHTML=$("#tb2").innerHTML="<small>TABLEAU</small><b>"+S.cl+"</b>";const SE=seats(S.plan),R=rappels(),placed=Object.values(S.map);let h="";
+function draw(){$("#bb").textContent="📊 Trim. "+TR();applyBg();fit();$("#tb1").innerHTML=$("#tb2").innerHTML="<small>TABLEAU</small><b>"+S.cl+"</b>";const SE=seats(S.plan),R=rappels(),placed=Object.values(S.map);let h="";
  LAY[S.plan].forEach((col,ci)=>{h+='<div class="col">';let k=SE.find(s=>s.k>=0).k;
   col.forEach(()=>{});h+="</div>"});
  // rendu par blocs
