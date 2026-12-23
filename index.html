@@ -45,7 +45,7 @@ header label{font-weight:700;color:#1e3a8a}
 <header>
 <select id="cl"></select>
 <select id="pl"><option value="1">Plan 1</option><option value="2">Plan 2</option><option value="3">Plan 3</option></select>
-<button id="mode">Remarques</button><button id="ed">Placer</button><button id="rnd">🎲</button><button id="bb">📊</button><button id="fl" title="Inverser devant/derrière">⇅</button><button id="az1" title="Ordre alphabétique">A→Z</button>
+<button id="mode">Remarques</button><button id="ed">Placer</button><button id="rnd">🎲</button><button id="bb">📊</button><button id="fl" title="Inverser devant/derrière">⇅</button><button id="az1" title="Ordre alphabétique">A→Z</button><button id="hs" title="Afficher ou masquer les scores"></button>
 <label><input type="checkbox" id="oa" checked> F/G</label><label><input type="checkbox" id="os" checked> règles</label>
 </header><div id="msg"></div><div class="tb" id="tb1">▲ Tableau (devant)</div><div id="plan"></div><div class="tb" id="tb2">▼ Tableau (devant)</div><div id="tray"></div>
 <div id="bil"><h3>Bilans et trimestres</h3><div>Trimestre en cours : <b id="trc"></b></div>
@@ -59,7 +59,7 @@ header label{font-weight:700;color:#1e3a8a}
 <p>Couleur de fond de la classe <b id="ccn"></b> : <input type="color" id="cc" onchange="setCfg('Couleur_'+S.cl,this.value);applyBg()"> <button onclick="setCfg('Couleur_'+S.cl,'');applyBg();$('#cc').value='#f3f4f6'">Par défaut</button></p>
 <p>Fermeture auto des remarques (secondes, 0 = jamais) : <input id="dl" type="number" min="0" style="width:70px" onchange="setCfg('DelaiFermeture',this.value)"></p>
 <p><button onclick="resetAll()" style="background:#fee2e2">Remettre tout à zéro (fin d'année)</button></p>
-<button onclick="$('#bil').style.display='none'" style="width:100%">Fermer</button><button onclick="logout()" style="width:100%">Se déconnecter</button><div style="text-align:center;color:#888;font-size:11px;margin-top:4px">Version de la page : v15</div></div><div id="az"><b>Placer par ordre alphabétique (noms)</b><small>Élèves placés de préférence devant. Le plan actuel sera remplacé.</small><button onclick="fillAlpha('col')">Colonne par colonne</button><button onclick="fillAlpha('row')">Ligne par ligne</button><button onclick="$('#az').style.display='none'">Annuler</button></div><div id="lg"><div><h3>Plan de classe</h3><p id="lm"></p><input id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key=='Enter')doLogin()"><button onclick="doLogin()">Entrer</button></div></div><div id="print"></div>
+<button onclick="$('#bil').style.display='none'" style="width:100%">Fermer</button><button onclick="logout()" style="width:100%">Se déconnecter</button><div style="text-align:center;color:#888;font-size:11px;margin-top:4px">Version de la page : v16</div></div><div id="az"><b>Placer par ordre alphabétique (noms)</b><small>Élèves placés de préférence devant. Le plan actuel sera remplacé.</small><button onclick="fillAlpha('col')">Colonne par colonne</button><button onclick="fillAlpha('row')">Ligne par ligne</button><button onclick="$('#az').style.display='none'">Annuler</button></div><div id="lg"><div><h3>Plan de classe</h3><p id="lm"></p><input id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key=='Enter')doLogin()"><button onclick="doLogin()">Entrer</button></div></div><div id="print"></div>
 <div id="sheet"><div id="grab"><i></i><h3 id="sn"></h3></div><input id="cm" placeholder="Commentaire (facultatif)" style="width:100%;margin-bottom:8px"><div id="btns"></div><div id="hist"></div><button onclick="closeS()" style="margin-top:10px;width:100%">Fermer</button></div>
 <script>
 // >>> Mettre ici l'URL de déploiement Apps Script
@@ -141,7 +141,7 @@ function draw(){$("#bb").textContent="📊 Trim. "+TR();applyBg();fit();$("#tb1"
    if(!e){h+=`<div data-id="${s.id}" class="seat empty ${S.sel&&S.sel.seat==s.id?"sel":""}" onclick="tap('${s.id}')"></div>`;return}
    const v=note(n),cc=v<=6?"r":v<=8?"o":v>=12?"g":"",td=D.log.filter(l=>l.Classe==S.cl&&l.Eleve==n&&l.Date==today());
    const p=td.filter(l=>l.Points>0).length,m=td.filter(l=>l.Points<0).length;
-   h+=`<div data-id="${s.id}" class="seat ${cc} ${S.sel&&S.sel.seat==s.id?"sel":""}" onclick="tap('${s.id}')"><b>${e.Prenom}</b><small>${R[n]?"📓 ":""}<span class="sc">${v}</span>${p?` <span class="pp">+${p}</span>`:""}${m?` <span class="mm">−${m}</span>`:""}</small></div>`});
+   h+=`<div data-id="${s.id}" class="seat ${S.hide?"":cc} ${S.sel&&S.sel.seat==s.id?"sel":""}" onclick="tap('${s.id}')"><b>${e.Prenom}</b>${S.hide?"":`<small>${R[n]?"📓 ":""}<span class="sc">${v}</span>${p?` <span class="pp">+${p}</span>`:""}${m?` <span class="mm">−${m}</span>`:""}</small>`}</div>`});
   h+="</div>";k++});h+="</div>"});
  $("#plan").innerHTML=h;
  $("#tray").innerHTML=stu().filter(e=>!placed.includes(key(e))).map(e=>`<span data-stu="${key(e)}" class="${S.sel&&S.sel.stu==key(e)?"sel":""}" onclick="S.sel={stu:'${key(e).replace(/'/g,"\\'")}'};draw()">${e.Prenom}</span>`).join("")}
@@ -188,6 +188,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!S.manual
  g.addEventListener("pointermove",e=>{if(y0!=null)sh.style.transform="translateY("+Math.max(0,e.clientY-y0)+"px)"});
  const up=e=>{if(y0==null)return;const d=e.clientY-y0;y0=null;sh.style.transition="transform .2s";sh.style.transform="";if(d>80)closeS()};
  g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up)})();
+S.hide=localStorage.hide=="1";const hsl=()=>$("#hs").textContent=S.hide?"🙈 Notes":"👁 Notes";hsl();$("#hs").onclick=()=>{S.hide=!S.hide;localStorage.hide=S.hide?"1":"0";hsl();draw()};
 S.flip=localStorage.flip2!="0";document.body.classList.toggle("flip",S.flip);
 $("#fl").onclick=()=>{S.flip=!S.flip;localStorage.flip2=S.flip?"1":"0";document.body.classList.toggle("flip",S.flip);draw()};
 function fillAlpha(mode){$("#az").style.display="none";const SE=seats(S.plan),st=[...stu()].sort((a,b)=>String(a.Nom).localeCompare(b.Nom,"fr")||String(a.Prenom).localeCompare(b.Prenom,"fr")),
